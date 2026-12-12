@@ -9,6 +9,7 @@ from app.services.task import TaskService
 from app.services.tillage import TillageService
 from app.services.seed import SeedService
 from app.services.irrigate import IrrigateService
+from app.services.voucher import VoucherService
 from app.services.fertilize import FertilizeService
 from app.services.pesticide import PesticideService
 from app.services.harvest import HarvestService
@@ -31,6 +32,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "tillage": TillageService(),
     "seed": SeedService(),
     "irrigate": IrrigateService(),
+    "voucher": VoucherService(),
     "fertilize": FertilizeService(),
     "pesticide": PesticideService(),
     "harvest": HarvestService(),

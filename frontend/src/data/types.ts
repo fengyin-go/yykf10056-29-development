@@ -18,6 +18,8 @@ export type ModuleMeta = {
   actions: string[]
   actionTargets: Record<string, string>
   hold?: { action: string; source: string; match_field: string; source_status: string; message: string } | null
+  /** 统计卡片对应的状态；缺省回退到通用的待确认/已确认口径。 */
+  metricStatuses?: [string, string]
   metrics: string[]
 }
 

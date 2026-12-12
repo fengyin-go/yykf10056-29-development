@@ -29,3 +29,23 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class BatchPausePayload(BaseModel):
+    plan_ids: list[int]
+    reason: str | None = None
+
+
+class ReleasePayload(BaseModel):
+    receipt_no: str
+    amount: float
+
+
+class ReschedulePayload(BaseModel):
+    plan_id: int
+    new_purpose: str | None = None
+    receipt_nos: list[str] | None = None
+
+
+class OutletPayload(BaseModel):
+    outlet: str

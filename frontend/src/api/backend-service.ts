@@ -69,6 +69,78 @@ export async function loadOverview(): Promise<OverviewResult> {
   return await response.json()
 }
 
+// ---- 灌溉批量暂停 / 停灌续作凭单 ----
+async function postBusiness<T>(path: string, body: unknown): Promise<T> {
+  const response = await request(`/api/business/${path}`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+  return (await response.json()) as T
+}
+
+export type BusinessResult = {
+  ok: boolean
+  message: string
+  [key: string]: unknown
+}
+
+export function batchPause(planIds: number[], reason: string): Promise<BusinessResult> {
+  return postBusiness('irrigate/batch-pause', { plan_ids: planIds, reason })
+}
+
+export function registerRelease(
+  planId: number,
+  receiptNo: string,
+  amount: number,
+): Promise<BusinessResult> {
+  return postBusiness(`irrigate/${planId}/releases`, {
+    receipt_no: receiptNo,
+    amount,
+  })
+}
+
+export function markComplete(planId: number): Promise<BusinessResult> {
+  return postBusiness(`irrigate/${planId}/complete`, {})
+}
+
+export function reopenPlan(planId: number): Promise<BusinessResult> {
+  return postBusiness(`irrigate/${planId}/reopen`, {})
+}
+
+export function confirmOutletGate(outlet: string): Promise<BusinessResult> {
+  return postBusiness('voucher/outlet-gate', { outlet })
+}
+
+export function submitReschedule(
+  planId: number,
+  newPurpose: string,
+  receiptNos: string[] = [],
+): Promise<BusinessResult> {
+  return postBusiness('voucher/reschedule', {
+    plan_id: planId,
+    new_purpose: newPurpose,
+    receipt_nos: receiptNos,
+  })
+}
+
+export function acceptResume(voucherId: number): Promise<BusinessResult> {
+  return postBusiness(`voucher/${voucherId}/accept`, {})
+}
+
+export async function outletStatus(outlet: string): Promise<Record<string, unknown>> {
+  const response = await request(`/api/business/irrigate/outlet/${encodeURIComponent(outlet)}`)
+  if (!response.ok) throw new Error('渠口状态读取失败')
+  return response.json()
+}
+
+export async function fieldNextStep(fieldCode: string): Promise<Record<string, unknown>> {
+  const response = await request(
+    `/api/business/progress/field-next-step/${encodeURIComponent(fieldCode)}`,
+  )
+  if (!response.ok) throw new Error('田管下一步读取失败')
+  return response.json()
+}
+
 /** 跨模块业务 API */
 export async function fetchBusinessApi(endpoint: string): Promise<Record<string, unknown>> {
   const response = await request(`/api/business/${endpoint}`)
@@ -105,6 +177,13 @@ export const CROSS_MODULE_MAP: Record<string, Array<{ label: string; endpoint: s
   ],
   progress: [
     { label: '全模块看板', endpoint: 'progress-dashboard' },
+    { label: '本田下一步核对', endpoint: 'progress-field-next-step' },
+  ],
+  irrigate: [
+    { label: '渠口安全停止判定', endpoint: 'irrigate-outlet' },
+  ],
+  voucher: [
+    { label: '渠口安全停止判定', endpoint: 'irrigate-outlet' },
   ],
   handover: [
     { label: '未完成项冻结', endpoint: 'handover-freeze' },

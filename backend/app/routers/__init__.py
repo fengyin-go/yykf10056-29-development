@@ -3,4 +3,6 @@ from __future__ import annotations
 
 from app.routers import business, resource
 
-ROUTERS = [resource, business]
+# 业务路由的固定路径必须排在通用资源动态路由之前，否则 /api/{module}/{entry_id}
+# 会把 /api/business/... 截胡并因 entry_id 非整数返回 422。
+ROUTERS = [business, resource]

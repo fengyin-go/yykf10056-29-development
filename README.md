@@ -56,7 +56,8 @@ npm run dev
 | 作业通知 | `task` | 作业单 | 作业日期、作业类型、田块编号 |
 | 耕耘记录 | `tillage` | 耕耘记录 | 作业日期、耕地深度、旋耕次数 |
 | 播种记录 | `seed` | 播种记录 | 播种日期、种子品种、播种量斤 |
-| 灌溉安排 | `irrigate` | 灌溉安排 | 灌溉日期、灌溉方式、水量方 |
+| 灌溉安排 | `irrigate` | 灌溉安排 | 渠口编号、田块编号、核准/实放/剩余水量方、阀门状态、实放结束时间 |
+| 停灌续作凭单 | `voucher` | 停灌/续作凭单 | 凭单类型、关联旧停灌、关联实放回执、新核准用途、关闸/受理时间 |
 | 施肥记录 | `fertilize` | 施肥记录 | 施肥日期、肥料种类、用量公斤 |
 | 植保记录 | `pesticide` | 植保记录 | 施药日期、药剂名称、用量毫升 |
 | 收获安排 | `harvest` | 收获安排 | 收获日期、预计产量、收割方式 |
@@ -77,3 +78,23 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 暴雨批量暂停与停灌续作链路
+
+同一渠口多田可在灌溉安排页勾选成组暂停，逐田出具停灌续作凭单（`voucher`）：
+
+1. **批量暂停** `POST /api/business/irrigate/batch-pause`：已完工的田不进暂停组，
+   完工时间与实放量原样保留；未选中的渠口照常确认本渠用水。
+2. **现场关闸确认**：单张走 `POST /api/voucher/{id}/actions`（动作 `现场关闸确认`），
+   整口走 `POST /api/business/voucher/outlet-gate`。阀门只认现场确认，未核读数不算无实放，
+   渠口在全部阀门关闭且无待关闸凭单前不判定为安全停止。
+3. **实放上报** `POST /api/business/irrigate/{id}/releases`：回执编号幂等，
+   重复回执只取原读数；已实放部分不能再作为剩余水量发出，达核准量自动完工并留真实结束时间。
+4. **续作重排** `POST /api/business/voucher/reschedule`：关联旧停灌、实放回执与新核准用途；
+   渠口未安全停止时挂起并返回具体可领依据，关闸到达后由
+   `POST /api/business/voucher/{id}/accept` 实际受理，回写田管进度本田下一步。
+5. **解除窗口** `POST /api/business/irrigate/{id}/reopen`：重开原待办，按实际剩余量继续。
+6. 核对入口：`GET /api/business/irrigate/outlet/{outlet}` 与
+   `GET /api/business/progress/field-next-step/{field_code}`。
+
+后端领域剧本测试：`cd backend && .venv/bin/python -I -m unittest discover -s tests`。
